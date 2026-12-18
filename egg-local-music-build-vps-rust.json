@@ -1,0 +1,76 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-18T11:27:06+01:00",
+    "name": "LocalMusic Build + VPS (Rust)",
+    "author": "admin@example.com",
+    "description": "Buduje aplikacje na Androida (Java + Rust) i uruchamia serwer VPS napisany w Rust",
+    "features": [],
+    "tags": [],
+    "docker_images": {
+        "Rust latest": "ghcr.io\/ptero-eggs\/yolks:rust_latest",
+        "Rust 1.60": "ghcr.io\/ptero-eggs\/yolks:rust_1.60",
+        "Rust 1.56": "ghcr.io\/ptero-eggs\/yolks:rust_1.56",
+        "Rust 1.31": "ghcr.io\/ptero-eggs\/yolks:rust_1.31"
+    },
+    "file_denylist": [],
+    "startup": "cd \/home\/container && export HOME=\/home\/container PATH=\/home\/container\/.tools\/bin:$PATH LM_PORT={{SERVER_PORT}} && unzip_any() { if command -v unzip >\/dev\/null; then unzip -o -q \"$1\"; else perl -e 'use IO::Uncompress::Unzip; use File::Path qw(make_path); use File::Basename; my $u=IO::Uncompress::Unzip->new(shift) or die; my $s=1; while($s>0){ my $n=$u->getHeaderInfo->{Name}; if(index($n,\"..\")<0){ if(substr($n,-1) eq \"\/\"){ make_path($n) } else { make_path(dirname($n)); open(my $o,\">:raw\",$n) or die; my $b; while($u->read($b)>0){ print $o $b } close $o } } $s=$u->nextStream }' \"$1\"; fi; } && for z in localmusic*.zip; do [ -f \"$z\" ] || continue; echo \"Rozpakowuje $z\"; unzip_any \"$z\" || exit 1; mv \"$z\" \"$z.done\"; rm -rf dist; touch vps-rs\/src\/*.rs; chmod +x build_apk.sh android\/gradlew vps-rs\/serwer.sh; done; { ls dist\/*.apk >\/dev\/null 2>&1 && [ \"$REBUILD\" != \"1\" ] || bash build_apk.sh; } && bash vps-rs\/serwer.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\n  \"done\": \"LocalMusic VPS dziala\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\nset -e\napt-get update && apt-get install -y curl unzip busybox-static ca-certificates\nmkdir -p \/mnt\/server\/.tools\/bin && cd \/mnt\/server\n# obraz Rust nie ma unzip - busybox dziala jako unzip\ncp \/bin\/busybox .tools\/bin\/unzip\nif [ -n \"$PROJECT_URL\" ]; then curl -fL \"$PROJECT_URL\" -o p.zip && unzip -o p.zip && rm p.zip; fi\n",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Link do ZIP projektu",
+            "description": "Link do ZIP projektu",
+            "env_variable": "PROJECT_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Token",
+            "description": "Haslo dostepu do serwera, min. 8 znakow",
+            "env_variable": "LM_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:8",
+            "field_type": "text"
+        },
+        {
+            "name": "Model Whisper (puste = large-v3-turbo)",
+            "description": "small, base, medium, large-v3-turbo, large-v3. Puste = large-v3-turbo (ok. 1,5 GB RAM).",
+            "env_variable": "LM_WHISPER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Przebuduj APK (1)",
+            "description": "Przebuduj APK (1)",
+            "env_variable": "REBUILD",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1",
+            "field_type": "text"
+        }
+    ]
+}
